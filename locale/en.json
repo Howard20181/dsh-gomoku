@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gomoku",
+    "description": "Play gomoku (five in a row) against the AI in this chat. A board button sits in the composer tool row: click it to open the board above the composer and click an intersection to place your stone. Each of your moves is sent to the session as one user message, and the AI answers with the gomoku tool. Illegal moves and the win or draw are decided by the plugin, not by the AI. You play black and move first; the AI sees the same session and the same board for the whole game. Closing the board panel keeps the game; the position survives a restart because it is rebuilt from the session log. Standard freestyle gomoku on a 15×15 board, five in a row wins, no forbidden moves."
+  }
+}

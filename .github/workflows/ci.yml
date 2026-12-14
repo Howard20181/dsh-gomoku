@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.x', '24.x']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test
+
+      - name: Typecheck tests against the build
+        run: pnpm run typecheck
+
+      # The browser half is a plain script loaded by `__ModuleLoader__.load`; module syntax would
+      # make it fail to load, and nothing in the TypeScript build catches that on its own.
+      - name: Check the client bundle stays a script
+        run: |
+          if grep -Eq '^(import|export)\b' lib/client.js; then
+            echo 'lib/client.js must not contain import/export' >&2
+            exit 1
+          fi
+          node --check lib/client.js
+
+      # lib/client.js is committed so a clone loads without building; a stale copy would ship old
+      # UI to every install.
+      - name: Check the committed client bundle is current
+        run: |
+          git diff --exit-code -- lib/client.js \
+            || { echo 'lib/client.js is stale: rebuild and commit it' >&2; exit 1; }
+
+      - name: Confirm the published file set is intact
+        run: pnpm pack --dry-run

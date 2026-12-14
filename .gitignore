@@ -1,0 +1,12 @@
+node_modules/
+
+# 构建产物：Host 半的 lib/*.js 与类型声明由 prepack 重新生成，不入库。
+# lib/client.js 是浏览器 bundle，随仓库入库——clone 后不必构建即可被 DSH 加载。
+lib/**/*.js
+lib/**/*.js.map
+lib/**/*.d.ts
+lib/**/*.d.ts.map
+!lib/client.js
+
+# 本地打包产物
+*.tgz

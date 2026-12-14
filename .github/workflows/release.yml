@@ -1,0 +1,80 @@
+name: Release
+
+# Tagging is the only thing that publishes: `v0.5.0` publishes whatever `package.json` says, so the
+# version is bumped in the release commit rather than on every change.
+#
+# Authentication is npm trusted publishing: this workflow holds no token. The package's
+# trusted-publisher entry on npm names this repository and this file, and GitHub's OIDC identity is
+# exchanged for a short-lived credential at publish time — which also carries provenance.
+#
+# Publishing is staged: a trusted-publisher connection allows `npm stage publish` by default and
+# reserves the 2FA proof-of-presence for a maintainer, so the workflow uploads the version and
+# stops. `npm stage list @howardwu20/dsh-gomoku` names the staged entry and
+# `npm stage approve <id>` puts it live.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Build and pack without publishing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # OIDC identity for npm trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      # Trusted publishing needs npm 11.5.1 or newer; the bundled one may be older.
+      - name: Use a current npm
+        run: npm install --global npm@latest
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test
+
+      # The tag names a version; a mismatch would publish a build nobody can identify later.
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          package_version="$(node -p "require('./package.json').version")"
+          tag_version="${GITHUB_REF_NAME#v}"
+          if [ "$package_version" != "$tag_version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json $package_version" >&2
+            exit 1
+          fi
+
+      # No NODE_AUTH_TOKEN: npm exchanges the workflow's OIDC identity for a credential, and refuses
+      # the request if the tag, repository, or workflow does not match the trusted publisher
+      # configured for the package. Staged, not direct: the version waits for a maintainer's 2FA
+      # approval before it becomes installable.
+      - name: Stage the release on npm
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm stage publish --access public
+
+      - name: Pack without publishing
+        if: github.event_name == 'workflow_dispatch' && inputs.dry-run
+        run: npm pack
+
+      - name: Create the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

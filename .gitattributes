@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+# CI compares the committed client bundle against a fresh build; a CRLF checkout would always
+# differ from the LF output tsc writes.
+*.js text eol=lf
+*.ts text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.mjs text eol=lf

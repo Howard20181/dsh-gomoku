@@ -115,7 +115,8 @@ interface Window {
 }
 
 window.__ModuleLoader__.load({
-  id: 'dsh-gomoku',
+  // 必须与 package.json 的包名一致：加载器按包名核对注册，不一致时整个 client 半被拒绝加载。
+  id: '@howardwu20/dsh-gomoku',
   factory(require) {
     const React = require('react')
     const h = React.createElement

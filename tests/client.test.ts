@@ -217,7 +217,9 @@ function load(): Loaded {
     fetch: async () => ({ status: 200, json: async () => ({ ok: true, game: null }) }),
   })
   const loaded = must(registration, '__ModuleLoader__.load 的注册')
-  assert.equal(loaded.id, 'dsh-gomoku')
+  // 加载器按包名核对注册；从 package.json 取期望值，改名时这里不会漏。
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { name: string }
+  assert.equal(loaded.id, manifest.name, 'client 的注册 id 必须等于包名')
   const plugin = loaded.factory((name) => {
     assert.equal(name, 'react')
     return fakeReact()
@@ -300,6 +302,13 @@ function renderPanel(game: FakeGame | null): unknown {
     fixture.loaded = false
   }
 }
+
+test('bundle 名与 package.json、cordis.patch.yml 一致', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { name: string }
+  const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+  // DSH 按包名核对 client 注册与图标归属；三处名字不一致时，报错会指向别的地方。
+  assert.match(patch, new RegExp(`name: '${manifest.name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}'`), 'cordis.patch.yml 的 name 必须是包名')
+})
 
 test('bundle 声明了两个插槽条目与一份双语文案', () => {
   const { plugin, dictionaries, slots } = load()

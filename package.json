@@ -1,6 +1,6 @@
 {
   "name": "@howardwu20/dsh-gomoku",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Play gomoku against a DeepSeek Harness agent: a board panel above the composer places your stones, the agent answers through a gomoku tool, and the plugin owns move validation and win detection.",
   "license": "MIT",
   "author": "Howard Wu",
